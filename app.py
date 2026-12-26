@@ -4,7 +4,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from dryhorizon.data import TOTAL_CAPACITY, load_monthly
-from dryhorizon.scenarios import CRITICAL, Scenario, load_fits, recent_growth, run, yearly_risk
+from dryhorizon.scenarios import CRITICAL, Scenario, load_fit, recent_growth, run, yearly_risk
 
 st.set_page_config(page_title="DryHorizon", layout="wide")
 st.title("DryHorizon")
@@ -18,7 +18,7 @@ def monthly():
 
 @st.cache_data(max_entries=30)
 def simulate(growth, rain, pet, cut):
-    m, v, u = run(monthly(), load_fits(), Scenario(growth, rain, pet, cut), n=1000)
+    m, v, u = run(monthly(), load_fit(), Scenario(growth, rain, pet, cut), n=1000)
     q = np.quantile(v[:, 1:] / TOTAL_CAPACITY, [0.05, 0.5, 0.95], axis=0)
     return m, q, yearly_risk(m, v), float(u[:, -12:].sum(axis=1).mean())
 
@@ -50,6 +50,6 @@ st.plotly_chart(fig, width="stretch")
 
 with st.expander("Yıllık risk tablosu"):
     st.dataframe(risk.rename("Olasılık").rename_axis("Yıl").to_frame().style.format("{:.0%}"))
-st.caption("Bu bir tahmin değil, senaryo aracıdır. Model 2019-2023 sınamasında barajları "
-           "olduğundan boş gösterdi; olasılıkları mutlak değil, karşılaştırmalı okuyun. "
+st.caption("Bu bir tahmin değil, senaryo aracıdır. Model kurak yıllarda barajları olduğundan "
+           "boş gösterebiliyor; olasılıkları mutlak değil, karşılaştırmalı okuyun. "
            "Yeni su kaynağı yapılmadığı varsayılır.")

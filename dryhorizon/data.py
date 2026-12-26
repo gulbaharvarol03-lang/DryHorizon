@@ -12,6 +12,7 @@ from urllib3.util import Retry
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw"
+EXTERNAL = ROOT / "data" / "external" / "iski.json"
 MONTHLY = ROOT / "data" / "processed" / "monthly.csv"
 
 IBB_API = "https://data.ibb.gov.tr/api/3/action/datastore_search"
@@ -48,7 +49,7 @@ def download(raw: Path = RAW) -> None:
         (raw / f"{name}.json").write_text(json.dumps(result["records"]), encoding="utf-8")
     r = http.get(POWER_URL, timeout=180, params={
         "parameters": "PRECTOTCORR,T2M,T2M_MAX,T2M_MIN", "community": "AG",
-        "latitude": LAT, "longitude": LON, "start": "20000101", "end": "20240229",
+        "latitude": LAT, "longitude": LON, "start": "20000101", "end": "20261130",
         "format": "JSON"})
     r.raise_for_status()
     (raw / "power.json").write_text(
@@ -103,6 +104,41 @@ def daily_volume(raw: Path = RAW) -> pd.Series:
     return drop_spikes(vol.interpolate("time", limit=7))
 
 
+def external() -> dict:
+    """İSKİ'nin yayımladığı aktarım, tüketim ve güncel doluluk değerleri."""
+    return json.loads(EXTERNAL.read_text(encoding="utf-8"))
+
+
+def monthly_transfer(ext: dict) -> pd.Series:
+    """Melen ve Yeşilçay'dan alınan aylık su. Yalnız yıllık toplam varsa güne göre bölünür."""
+    def spread(total, start, end):
+        days = pd.Series(1.0, pd.date_range(start, end)).resample("MS").sum()
+        return days * total / days.sum()
+
+    parts = [spread(v, f"{y}-01-01", f"{y}-12-31") for y, v in ext["transfer_yearly"].items()]
+    parts.append(spread(ext["transfer_2021_first_half"], "2021-01-01", "2021-06-30"))
+    # 26 günlük Aralık 2026 tam ay değildir; tabloya alınmaz.
+    parts.append(spread(ext["transfer_2026_until_dec26"], "2026-01-01", "2026-12-26")[:-1])
+    for y, vals in ext["transfer_monthly"].items():
+        parts.append(pd.Series(vals, pd.date_range(f"{y}-01", periods=12, freq="MS"),
+                               dtype=float).dropna())
+    return pd.concat(parts).sort_index()
+
+
+def extend_demand(demand: pd.Series, ext: dict) -> pd.Series:
+    """2024-2025 yıllık toplamını 2021-2023 mevsimselliğiyle, 2026'yı günlük ortalamayla doldurur."""
+    recent = demand["2021":"2023"]
+    shape = recent.groupby(recent.index.month).sum() / recent.sum()
+    out = demand[:"2023"].copy()
+    for y, total in ext["demand_yearly"].items():
+        for m in range(1, 13):
+            out[pd.Timestamp(int(y), m, 1)] = total * shape[m]
+    for m, v in enumerate(ext["demand_daily_mean_2026"], 1):
+        ts = pd.Timestamp(2026, m, 1)
+        out[ts] = v * ts.days_in_month
+    return out
+
+
 def build_monthly(raw: Path = RAW) -> pd.DataFrame:
     """Aylık tablo. storage ay başındaki hacim; akımlar ay toplamıdır (milyon m3, mm)."""
     vol = daily_volume(raw)
@@ -112,17 +148,21 @@ def build_monthly(raw: Path = RAW) -> pd.DataFrame:
     met = met.mask(met < -900)
     pet = hargreaves_pet(met.T2M, met.T2M_MIN, met.T2M_MAX)
     first = vol[vol.index.day == 1]
+    ext = external()
+    # Ay sonu doluluğu, sonraki ayın başı sayılır.
+    late = {pd.Timestamp(d) + pd.Timedelta(days=1): v / 100 * TOTAL_CAPACITY
+            for d, v in ext["occupancy"].items() if pd.Timestamp(d).is_month_end}
+    first = pd.concat([first, pd.Series(late)])
     out = pd.DataFrame({
         "storage": first,
-        "demand": demand.resample("MS").sum(),
+        "demand": extend_demand(demand.resample("MS").sum(), ext),
+        "transfer": monthly_transfer(ext),
         "rain": met.PRECTOTCORR.resample("MS").sum(),
         "pet": pet.resample("MS").sum(),
         "temp": met.T2M.resample("MS").mean(),
     })
-    # Son ay eksik gün içerdiği için tüketim toplamı kullanılmaz.
-    out.loc[out.index >= demand.index[-1].replace(day=1), "demand"] = np.nan
     out.index.name = "month"
-    return out.loc["2000-01":"2024-02"]
+    return out.loc["2000-01":"2026-12"]
 
 
 def load_monthly() -> pd.DataFrame:

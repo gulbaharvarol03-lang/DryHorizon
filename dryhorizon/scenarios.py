@@ -1,8 +1,7 @@
-"""2040'a kadar Monte Carlo senaryoları.
+"""2027-2040 Monte Carlo senaryoları.
 
 Belirsizlik kaynakları: geçmiş yılların havası (yıl blokları halinde yeniden
-örneklenir), modelin aylık hatası ve aktarım varsayımı (üyelerin yarısı sabit,
-yarısı tüketimle büyüyen aktarım kullanır).
+örneklenir), modelin aylık hatası ve aktarım kuralının yıllık sapması.
 """
 from __future__ import annotations
 
@@ -12,13 +11,15 @@ from dataclasses import asdict, dataclass
 import numpy as np
 import pandas as pd
 
-from .data import ROOT, TOTAL_CAPACITY, load_monthly
+from .data import ROOT, TOTAL_CAPACITY, external, load_monthly
 from .model import Params, fit, one_step_residuals, runoff, step
 
-START, END = "2024-02", "2040-12"
-FULL = ("2011-01", "2023-12")
+START, END = "2027-01", "2040-12"
+BASE_YEAR = 2026
+FULL = ("2014-01", "2026-11")
+TRANSFER_YEARS = (2019, 2020, 2021, 2022, 2023, 2026)  # hacmi ve aktarımı bilinen yıllar
 CRITICAL = 0.20  # kritik doluluk; resmî bir eşik değil, proje varsayımıdır
-FITS_FILE = ROOT / "data" / "processed" / "projection_params.json"
+FIT_FILE = ROOT / "data" / "processed" / "projection_params.json"
 RISK_FILE = ROOT / "data" / "processed" / "risk.csv"
 
 
@@ -30,10 +31,32 @@ class Scenario:
     demand_cut: float = 0.0      # 2035'e kadar kademeli tasarruf / kayıp azaltma
 
 
+@dataclass(frozen=True)
+class TransferRule:
+    """Aylık aktarım = base + slope * boşluk + yıllık sapma; 0..cap."""
+    base: float
+    slope: float
+    cap: float
+    deviations: tuple
+
+
+def transfer_rule(df) -> TransferRule:
+    """Barajlar boşaldıkça artan aktarımı yıllık ortalamalardan kestirir.
+
+    cap, bugüne kadarki en yüksek yıllık ortalamadır: yeni hat yapılmadığı varsayılır.
+    """
+    known = df[df.index.year.isin(TRANSFER_YEARS)].dropna(subset=["storage", "transfer"])
+    y = known.groupby(known.index.year)[["storage", "transfer"]].mean()
+    deficit = 1 - y.storage / TOTAL_CAPACITY
+    slope, base = np.polyfit(deficit, y.transfer, 1)
+    dev = y.transfer - (base + slope * deficit)
+    return TransferRule(float(base), float(slope), float(y.transfer.max()), tuple(dev))
+
+
 def recent_growth(df) -> float:
-    """2018-2023 yıllık bileşik tüketim artışı."""
-    y = df.demand["2018":"2023"].groupby(lambda d: d.year).sum()
-    return float((y[2023] / y[2018]) ** (1 / 5) - 1)
+    """2018-2026 yıllık bileşik tüketim artışı."""
+    y = df.demand.groupby(df.index.year).sum()
+    return float((y[2026] / y[2018]) ** (1 / 8) - 1)
 
 
 def default_scenarios(df) -> dict[str, Scenario]:
@@ -46,52 +69,55 @@ def default_scenarios(df) -> dict[str, Scenario]:
     }
 
 
-def run(df, fits: list[Params], sc: Scenario, n: int = 2000, seed: int = 7,
-        start: str = START, end: str = END, demand=None):
+def run(df, p: Params, sc: Scenario, n: int = 2000, seed: int = 7,
+        start: str = START, end: str = END, demand=None, storage0=None):
     """(aylar, hacim[n, ay + 1], karşılanamayan[n, ay]) döndürür.
 
     demand verilirse senaryo tüketimi yerine o kullanılır (geriye dönük kontrol).
     """
     rng = np.random.default_rng(seed)
+    rule = transfer_rule(df)
     months = pd.date_range(start, end, freq="MS")
     year, mon = months.year.to_numpy(), months.month.to_numpy()
-    full = df.loc["2000":"2023"]
+    span = year[-1] - year[0] + 1
+    full = df.loc["2000":"2025"]
     rain_y = full.rain.to_numpy().reshape(-1, 12)
     pet_y = full.pet.to_numpy().reshape(-1, 12)
-    base = df.demand["2023"].to_numpy()
 
-    given = demand
-    demand = (base[mon - 1] * (1.0 + sc.demand_growth) ** (year - 2023)
-              * (1 - sc.demand_cut * np.clip((year - 2024) / 11, 0, 1)))
-    ramp = np.clip((year - 2023) / (2040 - 2023), 0, 1)
-    # Yeni kaynak yapılmadığı varsayılır: aktarım 2023 tüketimine göre sınırlı.
-    source = np.minimum(demand, base[mon - 1])
-    if given is not None:
-        demand = source = np.asarray(given)
+    if demand is None:
+        base = df.demand[str(BASE_YEAR)].to_numpy()
+        demand = (base[mon - 1] * (1.0 + sc.demand_growth) ** (year - BASE_YEAR)
+                  * (1 - sc.demand_cut * np.clip((year - BASE_YEAR) / 9, 0, 1)))
+    demand = np.asarray(demand)
+    ramp = np.clip((year - BASE_YEAR) / (2040 - BASE_YEAR), 0, 1)
+    if storage0 is None:
+        # Eldeki en güncel gözlem: 26 Aralık 2026.
+        storage0 = external()["occupancy"]["2026-12-26"] / 100 * TOTAL_CAPACITY
 
-    volumes, unmet = [], []
-    for p, size in zip(fits, np.diff(np.linspace(0, n, len(fits) + 1).astype(int))):
-        # Bir önceki yıl toprak nemini ısındırmak için gözlemden eklenir.
-        pick = rng.integers(0, len(rain_y), (size, year[-1] - year[0] + 1))
-        col = year - year[0]
-        rain = rain_y[pick[:, col], mon - 1] * (1 + sc.rain_change * ramp)
-        pet = pet_y[pick[:, col], mon - 1] * (1 + sc.pet_change * ramp)
-        warm = df.loc[:months[0] - pd.DateOffset(months=1)].tail(13)
-        tile = lambda a: np.tile(a, (size, 1))
-        q = runoff(p, np.hstack([tile(warm.rain), rain]),
-                   np.hstack([tile(warm.pet), pet]))[:, len(warm):]
-        # Son 8 yılın hataları: güncel altyapıyı en iyi bunlar temsil eder.
-        res = one_step_residuals(p, df, ("2016-01", "2023-12")).reshape(-1, 12)
-        noise = res[rng.integers(0, len(res), (size, len(months))), mon - 1]
-        s = np.full(size, df.storage[start].iloc[0])
-        vs, us = [s], []
-        for t in range(len(months)):
-            s, u = step(p, s, q[:, t] + noise[:, t], demand[t], source[t])
-            vs.append(s)
-            us.append(u)
-        volumes.append(np.stack(vs, 1))
-        unmet.append(np.stack(us, 1))
-    return months, np.vstack(volumes), np.vstack(unmet)
+    # Önceki 12 ay toprak nemini ısındırır; eksik ay o ayın ortalamasıyla dolar.
+    warm = df.reindex(pd.date_range(end=months[0], periods=13, freq="MS")[:-1])[["rain", "pet"]]
+    normal = full.groupby(full.index.month)[["rain", "pet"]].mean()
+    warm = warm.fillna(normal.loc[warm.index.month].set_index(warm.index))
+
+    col = year - year[0]
+    pick = rng.integers(0, len(rain_y), (n, span))[:, col]
+    tile = lambda a: np.tile(a, (n, 1))
+    q = runoff(p, np.hstack([tile(warm.rain), rain_y[pick, mon - 1] * (1 + sc.rain_change * ramp)]),
+               np.hstack([tile(warm.pet), pet_y[pick, mon - 1] * (1 + sc.pet_change * ramp)]))
+    q = q[:, len(warm):]
+    res = one_step_residuals(p, df).reshape(-1, 12)
+    noise = res[rng.integers(0, len(res), (n, len(months))), mon - 1]
+    dev = rng.choice(np.array(rule.deviations), (n, span))[:, col]
+
+    s = np.full(n, float(storage0))
+    volumes, unmet = [s], []
+    for t in range(len(months)):
+        transfer = np.clip(rule.base + rule.slope * (1 - s / TOTAL_CAPACITY) + dev[:, t],
+                           0, rule.cap)
+        s, u = step(s, q[:, t] + noise[:, t], transfer, demand[t])
+        volumes.append(s)
+        unmet.append(u)
+    return months, np.stack(volumes, 1), np.stack(unmet, 1)
 
 
 def yearly_risk(months, volume):
@@ -101,40 +127,38 @@ def yearly_risk(months, volume):
     return pd.Series({y: low[:, years == y].any(axis=1).mean() for y in np.unique(years)})
 
 
-def calibration(df, fits, start="2016-01", end="2023-12"):
+def calibration(df, p, start="2019-01", end="2026-11"):
     """Monte Carlo'yu geçmişten başlatıp gözlemle karşılaştırır.
 
     Parametreler bu dönemi de gördüğü için bağımsız bir sınama değildir; risk
     olasılıklarının makul ölçekte olup olmadığını gösterir.
     """
-    m, v, _ = run(df, fits, Scenario(0), start=start, end=end,
-                  demand=df.demand[start:end])
+    m, v, _ = run(df, p, Scenario(0), start=start, end=end,
+                  demand=df.demand[start:end], storage0=df.storage[start].iloc[0])
     i = df.index.get_loc(m[0])
     obs = df.storage.to_numpy()[i + 1:i + 1 + len(m)]
+    ok = ~np.isnan(obs)
     lo, hi = np.quantile(v[:, 1:], [0.05, 0.95], axis=0)
-    return {"band90_coverage": float(((obs >= lo) & (obs <= hi)).mean()),
+    return {"band90_coverage": float(((obs >= lo) & (obs <= hi))[ok].mean()),
             "expected_critical_years": float(yearly_risk(m, v).sum()),
             "observed_critical_years": int(yearly_risk(m, np.r_[np.nan, obs][None]).sum())}
 
 
-def load_fits() -> list[Params]:
-    return [Params(**d) for d in json.loads(FITS_FILE.read_text(encoding="utf-8"))]
+def load_fit() -> Params:
+    return Params(**json.loads(FIT_FILE.read_text(encoding="utf-8")))
 
 
 if __name__ == "__main__":
     df = load_monthly()
-    fits = [fit(df, FULL, s) for s in ("constant", "marginal")]
-    FITS_FILE.write_text(json.dumps([asdict(p) for p in fits], indent=2), encoding="utf-8")
-    print(*fits, sep="\n")
-    print("kalibrasyon", calibration(df, fits))
+    p = fit(df, FULL)
+    FIT_FILE.write_text(json.dumps(asdict(p), indent=2), encoding="utf-8")
+    print(p, transfer_rule(df), f"tüketim artışı {recent_growth(df):.4f}", sep="\n")
+    print("kalibrasyon", calibration(df, p))
     risk = {}
     for name, sc in default_scenarios(df).items():
-        m, v, u = run(df, fits, sc)
+        m, v, u = run(df, p, sc)
         risk[name] = yearly_risk(m, v)
-        half = len(v) // 2
-        print(f"{name}: 2040 risk %{risk[name][2040] * 100:.0f} "
-              f"(sabit %{yearly_risk(m, v[:half])[2040] * 100:.0f}, "
-              f"büyüyen %{yearly_risk(m, v[half:])[2040] * 100:.0f}); "
+        print(f"{name}: 2030 %{risk[name][2030] * 100:.0f}, 2040 %{risk[name][2040] * 100:.0f}; "
               f"2040 karşılanamayan {u[:, -12:].sum(1).mean():.0f} milyon m3")
     table = pd.DataFrame(risk).rename_axis("year")
     table.round(4).to_csv(RISK_FILE)

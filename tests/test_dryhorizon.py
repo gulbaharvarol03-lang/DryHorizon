@@ -2,11 +2,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from dryhorizon.data import TOTAL_CAPACITY, drop_spikes, fix_occupancy, load_monthly
+from dryhorizon.data import (TOTAL_CAPACITY, drop_spikes, external, fix_occupancy,
+                             load_monthly, monthly_transfer)
 from dryhorizon.model import Params, load, runoff, simulate, step
-from dryhorizon.scenarios import Scenario, load_fits, run, yearly_risk
+from dryhorizon.scenarios import Scenario, load_fit, run, transfer_rule, yearly_risk
 
-P = Params(3.0, 100, 0.5, 0.1, 5, 40, 0, 0)
+P = Params(3.0, 100, 0.5, 0.1)
 
 
 def test_percent_rows_are_scaled_and_day_month_swapped():
@@ -29,9 +30,9 @@ def test_single_day_spike_removed_but_real_rise_kept():
 
 def test_monthly_data_is_plausible():
     df = load_monthly()
-    assert df.index.is_unique and len(df) == 290
+    assert df.index.is_unique and len(df) == 324
     assert df.storage.dropna().between(0, TOTAL_CAPACITY * 1.01).all()
-    assert df.demand["2011":"2023"].between(50, 120).all()
+    assert df.demand["2011":"2026"].between(50, 120).all()
 
 
 def test_runoff_conserves_water():
@@ -41,30 +42,44 @@ def test_runoff_conserves_water():
 
 
 def test_storage_bounds_and_unmet_demand():
-    s, u = step(P, np.array([0.0, TOTAL_CAPACITY]), np.array([0.0, 500.0]), 90)
+    s, u = step(np.array([0.0, TOTAL_CAPACITY]), np.array([0.0, 500.0]), 45, 90)
     assert s.tolist() == [0, TOTAL_CAPACITY]
     assert u.tolist() == [pytest.approx(45), 0]
 
 
 def test_more_demand_never_raises_storage():
     q = np.full(24, 60.0)
-    assert (simulate(P, 500, q, [100] * 24) <= simulate(P, 500, q, [80] * 24)).all()
+    assert (simulate(500, q, [20] * 24, [100] * 24) <= simulate(500, q, [20] * 24, [80] * 24)).all()
 
 
 def test_vectorised_fit_path_matches_single_run():
     q = np.random.default_rng(0).uniform(0, 200, (3, 24))
-    both = simulate(P, 400, q, [90] * 24)
-    assert np.allclose(both[1], simulate(P, 400, q[1], [90] * 24))
+    both = simulate(400, q, [20] * 24, [90] * 24)
+    assert np.allclose(both[1], simulate(400, q[1], [20] * 24, [90] * 24))
 
 
 def test_scenarios_are_reproducible_and_ordered():
-    df, fits = load_monthly(), load_fits()
+    df, fits = load_monthly(), load_fit()
     m, v, _ = run(df, fits, Scenario(0.014), n=300)
     assert np.array_equal(v, run(df, fits, Scenario(0.014), n=300)[1])
     dry = run(df, fits, Scenario(0.014, -0.2, 0.05), n=300)[1]
     save = run(df, fits, Scenario(0.014, demand_cut=0.2), n=300)[1]
     assert dry[:, -1].mean() < v[:, -1].mean() < save[:, -1].mean()
     assert yearly_risk(m, v).between(0, 1).all()
+
+
+def test_transfer_totals_match_published_values():
+    t = monthly_transfer(external())
+    y = t.groupby(t.index.year).sum()
+    assert t.index.is_unique and len(t) == 13 * 12 - 1
+    assert y[2020] == pytest.approx(503.33)
+    assert y[2021] == pytest.approx(358.56 + 262.556, abs=0.01)
+    assert y[2023] == pytest.approx(748.654, abs=0.01)
+
+
+def test_transfer_rises_when_reservoirs_empty():
+    rule = transfer_rule(load_monthly())
+    assert rule.slope > 0 and rule.cap == pytest.approx(748.654 / 12, abs=0.01)
 
 
 def test_saved_params_load():

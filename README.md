@@ -14,12 +14,12 @@ Açık verilerle kurulan aylık bir su dengesi modeli, geriye dönük sınama ve
 
 | Senaryo | Varsayım | 2030 riski | 2040 riski |
 |---|---|---|---|
-| Mevcut gidiş | Tüketim yılda %1,4 artar (2018-2023 eğilimi) | %60 | %87 |
-| Kuraklaşma | + 2040'ta yağış %15 az, buharlaşma %5 fazla | %74 | %99 |
-| Tasarruf | Mevcut gidiş + 2035'e kadar %20 tasarruf | %36 | %40 |
-| Kuraklaşma + tasarruf | İkisi birlikte | %50 | %78 |
+| Mevcut gidiş | Tüketim yılda %1,2 artar (2018-2026 eğilimi) | %44 | %86 |
+| Kuraklaşma | + 2040'ta yağış %15 az, buharlaşma %5 fazla | %54 | %99 |
+| Tasarruf | Mevcut gidiş + 2035'e kadar %20 tasarruf | %19 | %16 |
+| Kuraklaşma + tasarruf | İkisi birlikte | %26 | %51 |
 
-*Risk:* toplam doluluğun o yıl en az bir ay başında %20'nin altında olma olasılığı. %20 eşiği, iklim ve tasarruf oranları resmî değerler değil, proje varsayımlarıdır. Bütün senaryolar **yeni su kaynağı yapılmadığını** varsayar.
+*Risk:* toplam doluluğun o yıl en az bir ay sonunda %20'nin altında olma olasılığı. %20 eşiği, iklim ve tasarruf oranları resmî değerler değil, proje varsayımlarıdır. Simülasyon 26 Aralık 2026'daki %73,84 doluluktan başlar. Bütün senaryolar **yeni su kaynağı yapılmadığını** varsayar.
 
 ## Modele ne kadar güvenilir?
 
@@ -27,34 +27,39 @@ Açık verilerle kurulan aylık bir su dengesi modeli, geriye dönük sınama ve
 
 | Sınama | Model hatası (MAE) | Mevsim ortalaması |
 |---|---|---|
-| Eğitim, 2011-2018 | 4,6 puan | 11,4 puan |
-| 2019-2023, her yıl yeniden kurularak 12 ay | **11,1 puan** | 14,7 puan |
-| 2019-2023, beş yıl kesintisiz | **20,6 puan** | 15,0 puan |
+| Eğitim, 2014-2018 | 5,7 puan | 12,8 puan |
+| 2019-2023, beş yıl kesintisiz | **13,9 puan** | 15,0 puan |
+| 2019-2023, her yıl yeniden kurularak 12 ay | **10,2 puan** | 14,7 puan |
+| Şubat 2024 - Kasım 2026, kesintisiz (12 gözlem) | **9,5 puan** | 17,3 puan |
 
-- Model bir yıllık ufukta basit mevsim ortalamasını geçiyor, **beş yıllık kesintisiz sınamada ise geçemiyor**. 2020'den sonra barajları olduğundan boş gösteriyor. Olası neden, Melen gibi havza dışı kaynaklardan gelen suyun artması; bu akım açık veride olmadığı için doğrulanamadı.
-- Bu yüzden 2040 senaryolarının parametreleri 2011-2023'ün tamamıyla yeniden kestirildi. Bu son sürümün bağımsız bir sınaması yoktur.
-- 2016-2023 kontrolünde simülasyon 2,2 kritik yıl bekledi, 1 yıl gerçekleşti. %90 aralığı gözlemlerin tamamını kapsadı, yani aralıklar fazla geniş. Olasılıkları mutlak değil, **senaryolar arası fark** olarak okuyun.
-- Sınamalarda gözlenen hava ve tüketim kullanıldı; hava tahmini hatası dahil değildir.
-- Veri Şubat 2024'te bitiyor; simülasyon oradan başlar.
+- **İlk sürüm neden değişti:** Melen ve Yeşilçay aktarımını sabit sayan ilk sürüm, beş yıllık sınamada 20,6 puan hata ile başarısız oldu. Aktarım gerçekte 2019'da 312, 2023'te 749 milyon m³'tü. Ölçülen aktarım kullanılınca hata 13,9 puana indi. 2019-2023 sonucu ilk sürümde görüldüğü için bu dönem artık tam bağımsız sayılmaz; 2024-2026 ise model kurulduktan sonra bir kez sınandı.
+- **Kalan zayıflık:** Model 2022-2023'te barajları 20 puandan fazla boş gösterdi. Beş yıllık ufukta mevsim ortalamasına üstünlüğü küçüktür.
+- 2024-2026 için yalnızca 12 aylık gözlem var, neredeyse hepsi 2026'ya ait. Aradaki iki tekil değer: 26 Aralık 2024'te model %31,4, gözlem %31,8; 26 Aralık 2025'te model %10,4, gözlem %17,8.
+- 2019-2026 kontrolünde simülasyon 1,6 kritik yıl bekledi, 2 yıl gerçekleşti. Bu kontrol bağımsız değildir.
+- Sınamalarda gözlenen hava, aktarım ve tüketim kullanıldı; bunların tahmin hatası dahil değildir.
+- 2040 senaryolarının parametreleri 2014-2026'nın tamamıyla kestirildi. Olasılıkları mutlak değil, **senaryolar arası fark** olarak okuyun.
 
 ## Yöntem
 
 `hacim(t+1) = hacim(t) + akış + aktarım - tüketim`, 0 ile 868,7 milyon m³ arasında.
 
-- **Akış:** tek kovalı toprak nemi modeli (yağış, Hargreaves buharlaşması).
-- **Aktarım:** havza dışı su; ölçülmediği için veriden kestirilir.
-- **Belirsizlik:** 2000-2023 hava yılları, modelin aylık hataları ve iki aktarım varsayımıyla 2000 simülasyon.
+- **Akış:** tek kovalı toprak nemi modeli (yağış, Hargreaves buharlaşması); dört parametre.
+- **Aktarım, geçmiş:** Melen ve Yeşilçay'dan alınan ölçülmüş su.
+- **Aktarım, gelecek:** barajlar boşaldıkça artan, altı yılın ortalamasından kestirilen doğrusal kural. Üst sınır 2023'teki 749 milyon m³/yıl. Kuraklığın Melen'in kendi debisini düşürmesi hesaba katılmaz; bu, kuraklaşma senaryolarını iyimser yapar.
+- **Belirsizlik:** 2000-2025 hava yılları, modelin aylık hataları ve aktarım kuralının sapmalarıyla 2000 simülasyon.
 
 ## Veri ve düzeltmeler
 
 | Kaynak | İçerik |
 |---|---|
-| [İBB Açık Veri](https://data.ibb.gov.tr) (İBB Açık Veri Lisansı) | Günlük baraj doluluğu 2000-2024, tüketim 2011-2024 |
+| [İBB Açık Veri](https://data.ibb.gov.tr) (İBB Açık Veri Lisansı) | Günlük baraj doluluğu 2000-2024, tüketim 2011-2024, Melen ve Yeşilçay aktarımı 2014-2023 |
+| [İSKİ baraj doluluk sayfası](https://iski.istanbul/baraj-doluluk/), erişim 26.12.2026 | Doluluk (Aralık 2024, Aralık 2025 - Aralık 2026), tüketim ve aktarım 2024-2026 |
 | [NASA POWER](https://power.larc.nasa.gov) | Günlük yağış ve sıcaklık, 41,1 K 28,9 D noktası |
 
 - Doluluk verisinde 2023'ün 130 satırı 0-1 yerine yüzde ölçeğinde; bunların ayın ilk 12 gününe ait olanlarında gün ile ay yer değiştirmiş. Kod ikisini de düzeltir.
 - 25 Aralık 2007'deki bir günlük sahte sıçrama ayıklanır.
-- Baraj hacimleri doluluk × kapasite ile hesaplanır; İBB'nin 2005-2021 toplam hacim serisiyle ortanca fark 0,04 milyon m³'tür.
+- Aylık değeri yayımlanmayan aktarımlar (2014 - Haziran 2021, 2024-2026) günlere eşit bölündü. 2024-2025 aylık tüketimi, yıllık toplamdan 2021-2023 mevsimselliğiyle türetildi.
+- İSKİ sayfasındaki değerler `data/external/iski.json` dosyasına elle aktarıldı; otomatik güncellenmez.
 
 ## Çalıştırma
 
@@ -70,7 +75,7 @@ streamlit run app.py
 ```
 python -m dryhorizon.data        # indir ve temizle
 python -m dryhorizon.model       # modeli kur
-python -m dryhorizon.validate    # aktarım varsayımlarını karşılaştır
+python -m dryhorizon.validate    # bağımsız dönem sınamaları
 python -m dryhorizon.scenarios   # 2040 senaryoları
 python -m dryhorizon.plots       # grafikler
 python -m pytest

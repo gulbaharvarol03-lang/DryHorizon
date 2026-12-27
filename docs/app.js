@@ -14,7 +14,7 @@ function heat(x) {
 const onHeat = x => x > .25 && x < .6 ? "#2b1408" : "#fff";
 
 const LEVERS = [
-  { id: "cut", key: "demand_cut", label: "Tasarruf", min: 0, max: 40, step: 5, show: v => v ? "%" + v : "yok", hint: "kaçak azaltma dahil, 2035’e kadar kademeli" },
+  { id: "cut", key: "demand_cut", label: "Tasarruf", min: 0, max: 40, step: 1, show: v => v ? "%" + v : "yok", hint: "kaçak azaltma dahil, 2035’e kadar kademeli" },
   { id: "source", key: "new_source", label: "Yeni su kaynağı", min: 0, max: 400, step: 25, show: v => v ? v + " milyon m³" : "yok", hint: "yılda, seçilen yıldan itibaren" },
   { id: "rain", key: "rain_change", label: "Yağış", min: -40, max: 20, step: 5, show: v => v ? `%${Math.abs(v)} ${v < 0 ? "az" : "fazla"}` : "bugünkü gibi", hint: "2040’a kadar kademeli" },
   { id: "growth", key: "demand_growth", label: "Tüketim artışı", min: -1, max: 3, step: .1, show: v => "%" + tr(v, 1), hint: "her yıl" },
@@ -71,13 +71,13 @@ function draw() {
   $("modeNote").textContent = mode === "typical" ? "Su seviyesi, 2000 denemenin ortancasını gösterir: yarısı bundan dolu, yarısı bundan boş." : "Su seviyesi kötü tarafı gösterir: denemelerin yalnızca onda biri bundan daha boş.";
   drawMonth();
 }
-function choose(name) { preset = name; state = { ...D.scenarios[name] }; out = sim(state); draw(); }
+function choose(name) { $("needNote").textContent = ""; preset = name; state = { ...D.scenarios[name] }; out = sim(state); draw(); }
 function stop() { cancelAnimationFrame(timer); timer = 0; $("scene").classList.remove("playing"); drawMonth(); $("playIcon").setAttribute("d", "M7 4L20 12L7 20Z"); $("play").setAttribute("aria-label", "2027'den başlat"); }
 
 let queued = false;
 $("levers").addEventListener("input", e => {
   const l = LEVERS.find(l => l.id === e.target.id);
-  state[l.key] = +e.target.value / (scale[l.key] || 100); preset = "";
+  state[l.key] = +e.target.value / (scale[l.key] || 100); preset = ""; $("needNote").textContent = "";
   if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; out = sim(state); draw(); }); }
 });
 $("month").addEventListener("input", e => { stop(); month = +e.target.value; drawMonth(); });
@@ -101,6 +101,15 @@ $("play").addEventListener("click", () => {
 $("presets").innerHTML = Object.keys(D.scenarios).map(n => `<button type="button" data-s="${n}">${n}</button>`).join("");
 $("presets").addEventListener("click", e => e.target.dataset.s && choose(e.target.dataset.s));
 $("mode").addEventListener("click", e => { if (e.target.dataset.m) { mode = e.target.dataset.m; draw(); } });
+
+$("need").addEventListener("click", () => {
+  const cut = leastCut(sim, state), goal = "her 5 gelecekten en az 4’ünde barajların 2040’ta kritik seviyeye inmemesi";
+  state.demand_cut = (cut ?? 40) / 100; preset = ""; out = sim(state); draw();
+  $("needNote").innerHTML = cut === null
+    ? `<b>%40 tasarruf bile yetmiyor.</b> Hedef: ${goal}. Yeni su kaynağı ekleyip tekrar dene.`
+    : cut === 0 ? `<b>Ek tasarruf gerekmiyor.</b> Hedef: ${goal}. Diğer ayarların bunu zaten sağlıyor.`
+    : `<b>En az %${cut} tasarruf gerekiyor.</b> Hedef: ${goal}. Diğer ayarların aynı kaldı.`;
+});
 
 // Türkçe Excel için: noktalı virgül ayraç, virgüllü ondalık, UTF-8 imi.
 function toCsv() {

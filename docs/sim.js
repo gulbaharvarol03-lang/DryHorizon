@@ -50,3 +50,13 @@ globalThis.createSim = function (D) {
     return { risk: Array.from(risk, r => r / N), gap: gap / N, typical, dry };
   };
 };
+
+// 2040 riskini hedefe indiren en küçük tasarruf (tam yüzde, 0-40); yetmezse null.
+// Tasarruf arttıkça risk artmadığı için ikiye bölerek aranır.
+globalThis.leastCut = function (sim, sc, target = 0.2, max = 40) {
+  const ok = c => sim({ ...sc, demand_cut: c / 100 }).risk.at(-1) <= target;
+  if (!ok(max)) return null;
+  let lo = -1, hi = max;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (ok(mid)) hi = mid; else lo = mid; }
+  return hi;
+};

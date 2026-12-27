@@ -24,7 +24,7 @@ Açık verilerle kurulan aylık bir su dengesi modeli, geriye dönük sınama ve
 
 ## Web arayüzü
 
-`docs/index.html` dosyasını tarayıcıda aç; kurulum gerekmez. Simülasyon tarayıcıda çalışır ve Python sürümüyle aynı rastgele çekilişleri kullanır. İki tarafın aynı sonucu verdiği `node tests/web_sim.test.mjs` ile denetlenir. Model veya veri değişince `python -m dryhorizon.web` ile verisi yenilenmelidir.
+**[Canlı sayfayı aç](https://gulbaharvarol03-lang.github.io/DryHorizon/)** ya da `docs/index.html` dosyasını tarayıcıda aç; kurulum gerekmez. Simülasyon tarayıcıda çalışır ve Python sürümüyle aynı rastgele çekilişleri kullanır. İki tarafın aynı sonucu verdiği `node tests/web_sim.test.mjs` ile denetlenir. Model veya veri değişince `python -m dryhorizon.web` ile verisi yenilenmelidir.
 
 ## Streamlit paneli
 

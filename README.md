@@ -22,7 +22,11 @@ Açık verilerle kurulan aylık bir su dengesi modeli, geriye dönük sınama ve
 
 *Risk:* toplam doluluğun o yıl en az bir ay sonunda %20'nin altında olma olasılığı. %20 eşiği, iklim ve tasarruf oranları ile yeni kaynak miktarı resmî değerler değil, proje varsayımlarıdır. Simülasyon 26 Aralık 2026'daki %73,84 doluluktan başlar. "Yeni kaynak" dışındaki senaryolar **yeni su kaynağı yapılmadığını** varsayar.
 
-## Panel
+## Web arayüzü
+
+`docs/index.html` dosyasını tarayıcıda aç; kurulum gerekmez. Simülasyon tarayıcıda çalışır ve Python sürümüyle aynı rastgele çekilişleri kullanır. İki tarafın aynı sonucu verdiği `node tests/web_sim.test.mjs` ile denetlenir. Model veya veri değişince `python -m dryhorizon.web` ile verisi yenilenmelidir.
+
+## Streamlit paneli
 
 - **Karşılaştırma:** hazır senaryoları ve kaydırıcılarla kurduğun kendi senaryonu (en çok dört) yan yana gösterir.
 - **Yeni su kaynağı:** miktarını ve başlama yılını seçersin.

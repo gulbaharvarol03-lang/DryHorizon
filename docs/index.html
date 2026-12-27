@@ -13,6 +13,7 @@
 <body>
 <main>
 <div class="play">
+<div class="stage">
 <section class="hero" aria-label="Baraj simülasyonu">
   <svg id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
     <defs>
@@ -56,15 +57,14 @@
   </svg>
   <header>
     <h1>İstanbul’un suyu 2040’a yeter mi?</h1>
-    <p>Aşağıdan bir karar değiştir, barajı izle.</p>
+    <p>Bir karar değiştir, barajı izle.</p>
   </header>
   <div class="read" aria-live="polite">
     <b id="level"></b>
     <span id="when"></span>
   </div>
 </section>
-
-<section class="ground" aria-label="Kontroller">
+<div class="timebar">
   <div class="time">
     <button id="play" type="button" aria-label="2027'den başlat"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path id="playIcon" d="M7 4L20 12L7 20Z" fill="currentColor"/></svg></button>
     <div class="track">
@@ -73,7 +73,10 @@
     </div>
   </div>
   <p class="key">Renkli şerit, o yıl barajların %20’nin altına inme olasılığı: <i class="k0"></i> düşük <i class="k1"></i> orta <i class="k2"></i> yüksek</p>
+</div>
+</div>
 
+<section class="ground" aria-label="Kararlar">
   <div class="options">
     <div id="presets" role="group" aria-label="Hazır senaryolar"></div>
     <div id="mode" role="group" aria-label="Gösterilen gelecek">
@@ -89,6 +92,7 @@
       <p id="gap"></p>
     </div>
     <div class="levers" id="levers"></div>
+    <div class="save"><button id="csv" type="button">Bu senaryoyu indir (CSV)</button><small>Excel’de açılır: ayarların, ay ay doluluk ve yıllık risk.</small></div>
   </div>
 </section>
 

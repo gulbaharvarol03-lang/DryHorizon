@@ -102,6 +102,34 @@ $("presets").innerHTML = Object.keys(D.scenarios).map(n => `<button type="button
 $("presets").addEventListener("click", e => e.target.dataset.s && choose(e.target.dataset.s));
 $("mode").addEventListener("click", e => { if (e.target.dataset.m) { mode = e.target.dataset.m; draw(); } });
 
+// Türkçe Excel için: noktalı virgül ayraç, virgüllü ondalık, UTF-8 imi.
+function toCsv() {
+  const n = x => (x * 100).toFixed(1).replace(".", ",");
+  const rows = [
+    ["DryHorizon senaryosu", preset || "Kendi senaryom"],
+    ["Uyarı", "Tahmin değil, senaryo karşılaştırmasıdır"],
+    ["Yıllık tüketim artışı (%)", n(state.demand_growth)],
+    ["Tasarruf, 2035'e kadar (%)", n(state.demand_cut)],
+    ["Yağış değişimi, 2040'a kadar (%)", n(state.rain_change)],
+    ["Buharlaşma değişimi, 2040'a kadar (%)", n(state.pet_change)],
+    ["Yeni su kaynağı (milyon m³/yıl)", state.new_source],
+    ["Yeni kaynağın başladığı yıl", state.new_source ? state.source_year : "yok"],
+    ["2040'ta karşılanamayan su (milyon m³)", out.gap.toFixed(1).replace(".", ",")],
+    [],
+    ["Yıl", "Ay", "Ortanca doluluk (%)", "Kurak gelecek doluluk (%)", "O yıl %20'nin altına inme olasılığı (%)"],
+  ];
+  for (let t = 0; t <= LAST; t++)
+    rows.push([Y0 + (t / 12 | 0), MONTHS[t % 12], n(out.typical[t]), n(out.dry[t]), n(out.risk[t / 12 | 0])]);
+  return "\ufeff" + rows.map(r => r.join(";")).join("\r\n") + "\r\n";
+}
+$("csv").addEventListener("click", () => {
+  const ascii = { ı: "i", ğ: "g", ü: "u", ş: "s", ö: "o", ç: "c" };
+  const slug = (preset || "Kendi senaryom").toLocaleLowerCase("tr").replace(/[ığüşöç]/g, c => ascii[c]).replace(/[^a-z0-9]+/g, "-");
+  const url = URL.createObjectURL(new Blob([toCsv()], { type: "text/csv;charset=utf-8" }));
+  Object.assign(document.createElement("a"), { href: url, download: `dryhorizon-${slug}.csv` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
 $("rows").innerHTML = Object.entries(D.scenarios).map(([n, s]) => {
   const r = n === "Mevcut gidiş" ? base.risk : sim(s).risk;
   return `<button type="button" class="row" data-s="${n}" aria-label="${n}: 2040 riski ${pct(r.at(-1))}"><strong>${n}</strong><span class="cells">${r.map((x, i) => `<i title="${Y0 + i}: ${pct(x)}" style="background:${heat(x)}"></i>`).join("")}</span><em>${pct(r.at(-1))}</em></button>`;

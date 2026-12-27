@@ -1,9 +1,12 @@
+import json
+
 import numpy as np
 import pandas as pd
 import pytest
+from streamlit.testing.v1 import AppTest
 
-from dryhorizon.data import (TOTAL_CAPACITY, drop_spikes, external, fix_occupancy,
-                             load_monthly, monthly_transfer)
+from dryhorizon.data import (CAPACITY, ROOT, TOTAL_CAPACITY, current_dams, drop_spikes, external,
+                             fix_occupancy, load_monthly, monthly_transfer)
 from dryhorizon.model import Params, load, runoff, simulate, step
 from dryhorizon.scenarios import Scenario, load_fit, run, transfer_rule, yearly_risk
 
@@ -84,3 +87,33 @@ def test_transfer_rises_when_reservoirs_empty():
 
 def test_saved_params_load():
     assert load().area > 0
+
+
+def test_new_source_only_helps_after_it_starts():
+    df, p = load_monthly(), load_fit()
+    m, a, _ = run(df, p, Scenario(0.012), n=300)
+    _, b, _ = run(df, p, Scenario(0.012, new_source=150, source_year=2032), n=300)
+    k = (m.year < 2032).sum()
+    assert np.array_equal(a[:, :k + 1], b[:, :k + 1])
+    assert b[:, -1].mean() > a[:, -1].mean()
+
+
+def test_dam_values_match_published_total():
+    dams = current_dams()
+    assert dams.water.sum() == pytest.approx(640.84, abs=0.2)
+    # Geri hesaplanan kapasite toplamı, modelin kullandığı toplamla uyuşmalı.
+    assert dams.capacity.sum() == pytest.approx(TOTAL_CAPACITY, rel=0.005)
+    shapes = json.loads((ROOT / "data/external/dams.geojson").read_text(encoding="utf-8"))
+    assert {f["id"] for f in shapes["features"]} == set(CAPACITY)
+
+
+def test_app_runs_and_reacts_to_new_source():
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60).run()
+    assert not app.exception
+    own = lambda: int(app.dataframe[0].value.set_index("Senaryo")
+                      .loc["Kendi senaryom", "2040 riski"].strip("%"))
+    before = own()
+    app.sidebar.slider[4].set_value(300).run()
+    assert not app.exception and own() < before
+    app.multiselect[0].set_value([]).run()
+    assert not app.exception

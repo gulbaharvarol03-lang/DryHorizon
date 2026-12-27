@@ -50,12 +50,12 @@ def risk(path):
     table = pd.read_csv(RISK_FILE, index_col="year")
     # Renk iklimi, çizgi türü tasarrufu gösterir.
     style = {"Mevcut gidiş": (BLUE, "-"), "Kuraklaşma": (ORANGE, "-"),
-             "Tasarruf": (BLUE, "--"), "Kuraklaşma + tasarruf": (ORANGE, "--")}
+             "Tasarruf": (BLUE, "--"), "Kuraklaşma + tasarruf": (ORANGE, "--"), "Yeni kaynak": ("#6a4ce2", ":")}
     fig, ax = plt.subplots(figsize=(9, 4.4), layout="constrained")
     for name, (c, ls) in style.items():
         ax.plot(table.index, table[name], color=c, ls=ls, lw=2, label=name)
         ax.annotate(f"{name}  %{table[name].iloc[-1] * 100:.0f}",
-                    (table.index[-1], table[name].iloc[-1]), xytext=(6, 0),
+                    (table.index[-1], table[name].iloc[-1]), xytext=(6, -6 if name == "Yeni kaynak" else 6 if name == "Kuraklaşma + tasarruf" else 0),
                     textcoords="offset points", va="center", color=INK)
     ax.set_ylim(0, 1.05)
     ax.set_xlim(2027, 2040)

@@ -29,6 +29,8 @@ class Scenario:
     rain_change: float = 0.0     # 2040'taki yağış değişimi
     pet_change: float = 0.0      # 2040'taki PET değişimi
     demand_cut: float = 0.0      # 2035'e kadar kademeli tasarruf / kayıp azaltma
+    new_source: float = 0.0      # eklenen yeni kaynak, milyon m3/yıl
+    source_year: int = 2030      # yeni kaynağın devreye girdiği yıl
 
 
 @dataclass(frozen=True)
@@ -66,6 +68,7 @@ def default_scenarios(df) -> dict[str, Scenario]:
         "Kuraklaşma": Scenario(g, rain_change=-0.15, pet_change=0.05),
         "Tasarruf": Scenario(g, demand_cut=0.20),
         "Kuraklaşma + tasarruf": Scenario(g, -0.15, 0.05, 0.20),
+        "Yeni kaynak": Scenario(g, new_source=150, source_year=2030),
     }
 
 
@@ -109,11 +112,14 @@ def run(df, p: Params, sc: Scenario, n: int = 2000, seed: int = 7,
     noise = res[rng.integers(0, len(res), (n, len(months))), mon - 1]
     dev = rng.choice(np.array(rule.deviations), (n, span))[:, col]
 
+    # Yeni kaynak yıl boyunca eşit gelir ve mevcut aktarımın üst sınırına eklenir.
+    extra = np.where(year >= sc.source_year, sc.new_source / 12, 0.0)
+
     s = np.full(n, float(storage0))
     volumes, unmet = [s], []
     for t in range(len(months)):
         transfer = np.clip(rule.base + rule.slope * (1 - s / TOTAL_CAPACITY) + dev[:, t],
-                           0, rule.cap)
+                           0, rule.cap) + extra[t]
         s, u = step(s, q[:, t] + noise[:, t], transfer, demand[t])
         volumes.append(s)
         unmet.append(u)

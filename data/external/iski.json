@@ -96,5 +96,30 @@
   "2026-10-31": 53.8,
   "2026-11-30": 65.1,
   "2026-12-26": 73.84
- }
+ },
+ "dam_occupancy_2026_12_26": {
+  "Omerli": 80.28,
+  "Darlik": 89.26,
+  "Elmali": 66.98,
+  "Terkos": 75.63,
+  "Alibey": 59.44,
+  "Buyukcekmece": 71.66,
+  "Sazlidere": 66.01,
+  "Istrancalar": 85.7,
+  "Kazandere": 49.93,
+  "Pabucdere": 30.15
+ },
+ "dam_share_of_water_2026_12_26": {
+  "Omerli": 30.63,
+  "Darlik": 14.27,
+  "Elmali": 1.0,
+  "Terkos": 23.13,
+  "Alibey": 3.17,
+  "Buyukcekmece": 14.52,
+  "Sazlidere": 9.14,
+  "Istrancalar": 0.83,
+  "Kazandere": 1.64,
+  "Pabucdere": 1.66
+ },
+ "water_2026_12_26": 640.84
 }

@@ -18,8 +18,15 @@ Açık verilerle kurulan aylık bir su dengesi modeli, geriye dönük sınama ve
 | Kuraklaşma | + 2040'ta yağış %15 az, buharlaşma %5 fazla | %54 | %99 |
 | Tasarruf | Mevcut gidiş + 2035'e kadar %20 tasarruf | %19 | %16 |
 | Kuraklaşma + tasarruf | İkisi birlikte | %26 | %51 |
+| Yeni kaynak | Mevcut gidiş + 2030'dan itibaren yılda 150 milyon m³ ek su | %21 | %50 |
 
-*Risk:* toplam doluluğun o yıl en az bir ay sonunda %20'nin altında olma olasılığı. %20 eşiği, iklim ve tasarruf oranları resmî değerler değil, proje varsayımlarıdır. Simülasyon 26 Aralık 2026'daki %73,84 doluluktan başlar. Bütün senaryolar **yeni su kaynağı yapılmadığını** varsayar.
+*Risk:* toplam doluluğun o yıl en az bir ay sonunda %20'nin altında olma olasılığı. %20 eşiği, iklim ve tasarruf oranları ile yeni kaynak miktarı resmî değerler değil, proje varsayımlarıdır. Simülasyon 26 Aralık 2026'daki %73,84 doluluktan başlar. "Yeni kaynak" dışındaki senaryolar **yeni su kaynağı yapılmadığını** varsayar.
+
+## Panel
+
+- **Karşılaştırma:** hazır senaryoları ve kaydırıcılarla kurduğun kendi senaryonu (en çok dört) yan yana gösterir.
+- **Yeni su kaynağı:** miktarını ve başlama yılını seçersin.
+- **Baraj haritası:** 26 Aralık 2026 doluluğu, gerçek göl sınırlarıyla.
 
 ## Modele ne kadar güvenilir?
 
@@ -59,6 +66,8 @@ Açık verilerle kurulan aylık bir su dengesi modeli, geriye dönük sınama ve
 - Doluluk verisinde 2023'ün 130 satırı 0-1 yerine yüzde ölçeğinde; bunların ayın ilk 12 gününe ait olanlarında gün ile ay yer değiştirmiş. Kod ikisini de düzeltir.
 - 25 Aralık 2007'deki bir günlük sahte sıçrama ayıklanır.
 - Aylık değeri yayımlanmayan aktarımlar (2014 - Haziran 2021, 2024-2026) günlere eşit bölündü. 2024-2025 aylık tüketimi, yıllık toplamdan 2021-2023 mevsimselliğiyle türetildi.
+- İSKİ bazı barajların kapasitesini güncellemiş (ör. Terkos 162 yerine yaklaşık 196 milyon m³). Harita güncel değerleri kullanır; toplam neredeyse aynı kaldığı (868,7 ve 867,9) için model eski kapasiteleri kullanır.
+- Göl sınırları İBB Açık Veri'den alınıp sadeleştirildi (`data/external/dams.geojson`).
 - İSKİ sayfasındaki değerler `data/external/iski.json` dosyasına elle aktarıldı; otomatik güncellenmez.
 
 ## Çalıştırma

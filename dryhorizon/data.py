@@ -109,6 +109,19 @@ def external() -> dict:
     return json.loads(EXTERNAL.read_text(encoding="utf-8"))
 
 
+def current_dams() -> pd.DataFrame:
+    """26 Aralık 2026'da baraj başına doluluk (%), su ve kapasite (milyon m3).
+
+    İSKİ bazı barajların kapasitesini CAPACITY'deki değerlerden sonra güncellemiş
+    (ör. Terkos). Güncel kapasite, yayımlanan su payı ve doluluktan geri hesaplanır;
+    toplam neredeyse değişmediği için model CAPACITY'yi kullanmayı sürdürür.
+    """
+    ext = external()
+    occ = pd.Series(ext["dam_occupancy_2026_12_26"])
+    water = pd.Series(ext["dam_share_of_water_2026_12_26"]) / 100 * ext["water_2026_12_26"]
+    return pd.DataFrame({"occupancy": occ, "water": water, "capacity": water / occ * 100})
+
+
 def monthly_transfer(ext: dict) -> pd.Series:
     """Melen ve Yeşilçay'dan alınan aylık su. Yalnız yıllık toplam varsa güne göre bölünür."""
     def spread(total, start, end):

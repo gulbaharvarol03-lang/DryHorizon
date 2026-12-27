@@ -79,9 +79,10 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-İşlenmiş veri ve parametreler depodadır. Her şeyi baştan üretmek için:
+Python 3.11 ile denendi. İşlenmiş veri ve parametreler depodadır; panel için `requirements.txt` yeterlidir. Testler, grafikler ve her şeyi baştan üretmek için:
 
 ```
+pip install -r requirements-dev.txt
 python -m dryhorizon.data        # indir ve temizle
 python -m dryhorizon.model       # modeli kur
 python -m dryhorizon.validate    # bağımsız dönem sınamaları

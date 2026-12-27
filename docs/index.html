@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <main>
@@ -91,8 +91,8 @@
       <p id="riskText"></p>
       <p id="gap"></p>
     </div>
+    <div class="save"><button id="csv" type="button"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3V15M6 10L12 16L18 10M4 20H20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>CSV dosyasını indir</button><small id="csvNote" role="status">Seçtiğin senaryonun sonuçları. Excel’de açılır.</small></div>
     <div class="levers" id="levers"></div>
-    <div class="save"><button id="csv" type="button">Bu senaryoyu indir (CSV)</button><small>Excel’de açılır: ayarların, ay ay doluluk ve yıllık risk.</small></div>
   </div>
 </section>
 
@@ -121,8 +121,8 @@
   <p>Veri: İBB Açık Veri, İSKİ, NASA POWER. <a href="https://github.com/gulbaharvarol03-lang/DryHorizon">Yöntem ve kod GitHub’da</a></p>
 </section>
 </main>
-<script src="data.js"></script>
-<script src="sim.js"></script>
-<script src="app.js"></script>
+<script src="data.js?v=4"></script>
+<script src="sim.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

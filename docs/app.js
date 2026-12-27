@@ -125,8 +125,9 @@ function toCsv() {
 $("csv").addEventListener("click", () => {
   const ascii = { ı: "i", ğ: "g", ü: "u", ş: "s", ö: "o", ç: "c" };
   const slug = (preset || "Kendi senaryom").toLocaleLowerCase("tr").replace(/[ığüşöç]/g, c => ascii[c]).replace(/[^a-z0-9]+/g, "-");
-  const url = URL.createObjectURL(new Blob([toCsv()], { type: "text/csv;charset=utf-8" }));
-  Object.assign(document.createElement("a"), { href: url, download: `dryhorizon-${slug}.csv` }).click();
+  const name = `dryhorizon-${slug}.csv`, url = URL.createObjectURL(new Blob([toCsv()], { type: "text/csv;charset=utf-8" }));
+  Object.assign(document.createElement("a"), { href: url, download: name }).click();
+  $("csvNote").textContent = `${name} indiriliyor. İndirilenler klasörüne bak.`;
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 

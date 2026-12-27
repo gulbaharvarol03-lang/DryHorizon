@@ -14,15 +14,16 @@ function heat(x) {
 const onHeat = x => x > .25 && x < .6 ? "#2b1408" : "#fff";
 
 const LEVERS = [
-  { id: "cut", key: "demand_cut", label: "Tasarruf", min: 0, max: 40, step: 1, show: v => v ? "%" + v : "yok", hint: "kaçak azaltma dahil, 2035’e kadar kademeli" },
-  { id: "source", key: "new_source", label: "Yeni su kaynağı", min: 0, max: 400, step: 25, show: v => v ? v + " milyon m³" : "yok", hint: "yılda, seçilen yıldan itibaren" },
+  { id: "cut", key: "demand_cut", label: "Tasarruf", min: 0, max: 40, step: 1, show: v => v ? "%" + v : "yok", hint: "2035’e kadar kademeli, kaçak azaltma dahil" },
+  { id: "source", key: "new_source", label: "Yeni su kaynağı", min: 0, max: 400, step: 25, show: v => v ? v + " milyon m³" : "yok", hint: "her yıl gelen ek su" },
   { id: "rain", key: "rain_change", label: "Yağış", min: -40, max: 20, step: 5, show: v => v ? `%${Math.abs(v)} ${v < 0 ? "az" : "fazla"}` : "bugünkü gibi", hint: "2040’a kadar kademeli" },
   { id: "growth", key: "demand_growth", label: "Tüketim artışı", min: -1, max: 3, step: .1, show: v => "%" + tr(v, 1), hint: "her yıl" },
   { id: "pet", key: "pet_change", label: "Buharlaşma", min: 0, max: 20, step: 1, show: v => v ? `%${v} fazla` : "bugünkü gibi", hint: "2040’a kadar kademeli" },
   { id: "start", key: "source_year", label: "Yeni kaynağın yılı", min: 2028, max: 2040, step: 1, show: v => v, hint: "su gelmeye başlar" },
 ];
 const scale = { new_source: 1, source_year: 1 };
-$("levers").innerHTML = LEVERS.map(l => `<div class="lever"><label for="${l.id}">${l.label}<output id="${l.id}Out" for="${l.id}"></output></label><input id="${l.id}" type="range" min="${l.min}" max="${l.max}" step="${l.step}"><small>${l.hint}</small></div>`).join("");
+const lever = l => `<div class="lever"><label for="${l.id}">${l.label}<output id="${l.id}Out" for="${l.id}"></output></label><input id="${l.id}" type="range" min="${l.min}" max="${l.max}" step="${l.step}"><small>${l.hint}</small></div>`;
+$("levers").innerHTML = LEVERS.slice(0, 3).map(lever).join("") + `<details><summary>Diğer ayarlar<small id="moreOut"></small></summary>${LEVERS.slice(3).map(lever).join("")}</details>`;
 
 // Barajın sabit parçaları
 const yOf = p => 806 - 386 * p;
@@ -67,8 +68,10 @@ function draw() {
   }
   $("start").disabled = !state.new_source; $("start").closest(".lever").style.opacity = state.new_source ? 1 : .45;
   document.querySelectorAll("[data-s]").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === preset));
+  $("preset").value = preset;
+  $("moreOut").textContent = `tüketim artışı ${$("growthOut").textContent}, buharlaşma ${$("petOut").textContent}`;
   document.querySelectorAll("[data-m]").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === mode));
-  $("modeNote").textContent = mode === "typical" ? "Su seviyesi, 2000 denemenin ortancasını gösterir: yarısı bundan dolu, yarısı bundan boş." : "Su seviyesi kötü tarafı gösterir: denemelerin yalnızca onda biri bundan daha boş.";
+  $("modeNote").textContent = mode === "typical" ? "2000 denemenin yarısı bundan dolu, yarısı boş." : "2000 denemenin yalnızca onda biri bundan boş.";
   drawMonth();
 }
 function choose(name) { $("needNote").textContent = ""; preset = name; state = { ...D.scenarios[name] }; out = sim(state); draw(); }
@@ -98,8 +101,8 @@ $("play").addEventListener("click", () => {
   };
   timer = requestAnimationFrame(tick);
 });
-$("presets").innerHTML = Object.keys(D.scenarios).map(n => `<button type="button" data-s="${n}">${n}</button>`).join("");
-$("presets").addEventListener("click", e => e.target.dataset.s && choose(e.target.dataset.s));
+$("preset").innerHTML = `<option value="" hidden>Kendi senaryom</option>` + Object.keys(D.scenarios).map(n => `<option>${n}</option>`).join("");
+$("preset").addEventListener("change", e => choose(e.target.value));
 $("mode").addEventListener("click", e => { if (e.target.dataset.m) { mode = e.target.dataset.m; draw(); } });
 
 $("need").addEventListener("click", () => {
@@ -161,4 +164,33 @@ $("lakes").innerHTML = [...D.lakes].sort((a, b) => b.water - a.water).map((l, i)
   document.querySelector(`#c${i} + path + rect`).setAttribute("y", y);
 });
 draw();
+
+// Baraj ile ayarlar arasındaki ayırıcı. Seçilen genişlik bu tarayıcıda saklanır.
+const split = $("split"), play = document.querySelector(".play"), KEY = "dryhorizon-panel";
+let share = NaN;
+function setShare(x) {
+  share = x;
+  const W = play.clientWidth, bar = split.offsetWidth;
+  if (isNaN(x)) play.style.removeProperty("--panel");
+  else {
+    share = clampTo(x, Math.max(.24, 230 / W), Math.min(.65, 1 - (240 + bar) / W));
+    play.style.setProperty("--panel", (share * 100).toFixed(2) + "%");
+  }
+  split.setAttribute("aria-valuenow", Math.round(100 - document.querySelector(".ground").offsetWidth / W * 100));
+}
+function clampTo(x, a, b) { return Math.min(Math.max(x, a), b); }
+function save() { try { isNaN(share) ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, share); } catch {} }
+split.addEventListener("pointerdown", e => { split.setPointerCapture(e.pointerId); split.classList.add("on"); });
+split.addEventListener("pointermove", e => {
+  if (!split.hasPointerCapture(e.pointerId)) return;
+  const b = play.getBoundingClientRect();
+  setShare((b.right - e.clientX - split.offsetWidth / 2) / b.width);
+});
+split.addEventListener("lostpointercapture", () => { split.classList.remove("on"); save(); });
+split.addEventListener("dblclick", () => { setShare(NaN); save(); });
+split.addEventListener("keydown", e => {
+  const d = { ArrowLeft: .02, ArrowRight: -.02 }[e.key]; if (!d) return;
+  e.preventDefault(); setShare(document.querySelector(".ground").offsetWidth / play.clientWidth + d); save();
+});
+try { setShare(parseFloat(localStorage.getItem(KEY))); } catch { setShare(NaN); }
 }

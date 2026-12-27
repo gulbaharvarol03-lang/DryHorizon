@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <main>
@@ -72,27 +72,38 @@
       <input id="month" type="range" min="0" max="167" step="1" aria-label="Ay">
     </div>
   </div>
-  <p class="key">Renkli şerit, o yıl barajların %20’nin altına inme olasılığı: <span><i class="k0"></i> düşük</span> <span><i class="k1"></i> orta</span> <span><i class="k2"></i> yüksek</span></p>
-</div>
-</div>
-
-<section class="ground" aria-label="Kararlar">
-  <div class="options">
-    <div id="presets" role="group" aria-label="Hazır senaryolar"></div>
-    <div id="mode" role="group" aria-label="Gösterilen gelecek">
+  <p class="key">Şeridin rengi, o yıl %20’nin altına inme olasılığı: <span><i class="k0"></i> düşük</span> <span><i class="k1"></i> orta</span> <span><i class="k2"></i> yüksek</span></p>
+  <div class="view">
+    <div id="mode" role="group" aria-label="Barajda gösterilen gelecek">
       <button type="button" data-m="typical">Ortanca gelecek</button>
       <button type="button" data-m="dry">Kurak gelecek</button>
     </div>
+    <p id="modeNote"></p>
   </div>
-  <p class="note" id="modeNote"></p>
-  <div class="desk">
-    <div class="verdict">
-      <b id="risk"></b>
-      <p id="riskText"></p>
-      <p id="gap"></p>
+</div>
+</div>
+
+<div id="split" role="separator" aria-orientation="vertical" aria-label="Baraj ve ayarların genişliği" aria-valuemin="0" aria-valuemax="100" tabindex="0" title="Genişliği değiştirmek için sürükle, sıfırlamak için çift tıkla"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 6L3 12L8 18M16 6L21 12L16 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+
+<section class="ground" aria-label="Kararlar">
+  <div class="verdict">
+    <b id="risk"></b>
+    <p id="riskText"></p>
+    <p id="gap"></p>
+  </div>
+  <div class="block">
+    <label class="title" for="preset">Senaryo</label>
+    <div class="pick">
+      <select id="preset"></select>
+      <button id="csv" type="button"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3V15M6 10L12 16L18 10M4 20H20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>CSV indir</button>
     </div>
-    <div class="save"><button id="need" type="button">Ne kadar tasarruf yeter?</button><p id="needNote" role="status"></p><button id="csv" type="button"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3V15M6 10L12 16L18 10M4 20H20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>CSV dosyasını indir</button><small id="csvNote" role="status">CSV: seçtiğin senaryonun sonuçları, Excel’de açılır.</small></div>
-    <div class="levers" id="levers"></div>
+    <small id="csvNote" role="status"></small>
+  </div>
+  <div class="block">
+    <h2 class="title">Kararların</h2>
+    <div id="levers"></div>
+    <button id="need" type="button">Ne kadar tasarruf yeter?</button>
+    <p id="needNote" role="status"></p>
   </div>
 </section>
 
@@ -121,8 +132,8 @@
   <p>Veri: İBB Açık Veri, İSKİ, NASA POWER. <a href="https://github.com/gulbaharvarol03-lang/DryHorizon">Yöntem ve kod GitHub’da</a></p>
 </section>
 </main>
-<script src="data.js?v=6"></script>
-<script src="sim.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="data.js?v=7"></script>
+<script src="sim.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

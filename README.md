@@ -116,7 +116,7 @@ Matematiksel ayrıntılar [Yöntem](#yöntem) bölümündedir.
 
 | Yer | Görevi |
 |---|---|
-| `docs/` | Web sayfası: `index.html` (sayfa), `style.css` (görünüm), `app.js` (etkileşim), `sim.js` (simülasyon), `data.js` (Python'dan üretilen veri) |
+| `docs/` | Web sayfası: `index.html` (sayfa), `style.css` (görünüm), `app.js` (etkileşim), `sim.js` (simülasyon), `data.js` (Python'dan üretilen veri), `favicon.svg` ve `apple-touch-icon.png` (simgeler), `preview.png` (paylaşım önizlemesi) |
 | `dryhorizon/data.py` | Verileri indirir ve temizler |
 | `dryhorizon/model.py`, `validate.py` | Su dengesi modeli ve geriye dönük sınama |
 | `dryhorizon/scenarios.py` | 2040 senaryoları |

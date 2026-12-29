@@ -112,6 +112,10 @@ $("need").addEventListener("click", () => {
     ? `<b>%40 tasarruf bile yetmiyor.</b> Hedef: ${goal}. Yeni su kaynağı ekleyip tekrar dene.`
     : cut === 0 ? `<b>Ek tasarruf gerekmiyor.</b> Hedef: ${goal}. Diğer ayarların bunu zaten sağlıyor.`
     : `<b>En az %${cut} tasarruf gerekiyor.</b> Hedef: ${goal}. Diğer ayarların aynı kaldı.`;
+  // Hedef yalnızca 2040'a bakar; önceki bir yıl hedefi aşıyorsa söylenir.
+  const peak = Math.max(...out.risk.slice(0, -1));
+  if (cut !== null && Math.round(peak * 100) > 20)
+    $("needNote").innerHTML += ` <span>Bu hesap yalnızca 2040’a bakar; daha önceki yıllarda risk hedefin üstüne çıkıyor (en yüksek ${Y0 + out.risk.indexOf(peak)}: ${pct(peak)}).</span>`;
 });
 
 // Türkçe Excel için: noktalı virgül ayraç, virgüllü ondalık, UTF-8 imi.

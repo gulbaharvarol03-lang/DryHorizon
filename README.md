@@ -46,7 +46,7 @@ Matematiksel ayrıntılar [Yöntem](#yöntem) bölümündedir.
 - **Baraj:** Su seviyesi, seçilen aydaki doluluğu gösterir. *Ortanca gelecek*, denemelerin yarısının altında, yarısının üstünde kaldığı seviyedir. *Kurak gelecek* kötü durumu gösterir; denemelerin yalnızca onda biri daha boştur. Noktalı çizgi, hiçbir şey değişmezse suyun nerede olacağıdır.
 - **Yıl şeridi:** Oynat düğmesi 2027'den 2040'a ilerler. Renkler her yılın riskini gösterir.
 - **Senaryo ve kararlar:** Hazır bir senaryo seçilir ya da kaydırıcılarla yenisi kurulur.
-- **Ne kadar tasarruf yeter?:** Diğer ayarlar aynı kalırken 2040 riskini %20'ye veya altına indiren en küçük tasarrufu bulur (en çok %40'a kadar arar). Bu hedef de proje varsayımıdır.
+- **Ne kadar tasarruf yeter?:** Diğer ayarlar aynı kalırken 2040 riskini %20'ye veya altına indiren en küçük tasarrufu bulur (en çok %40'a kadar arar). Yalnızca 2040'a bakar; önceki yıllarda risk hedefi aşıyorsa bunu ayrıca yazar. Bu hedef de proje varsayımıdır.
 - **CSV indir:** Seçilen senaryonun ayarlarını, aylık doluluğunu ve yıllık riskini Excel'de açılabilecek bir dosya olarak verir.
 - **Ortadaki tutamak:** Barajın ve ayarların ekrandaki genişliğini değiştirir; çift tıklayınca sıfırlanır.
 

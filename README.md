@@ -2,11 +2,53 @@
 
 **İstanbul barajları 2040'a kadar hangi koşullarda kritik seviyeye iner?**
 
+**[Canlı sayfayı aç](https://gulbaharvarol03-lang.github.io/DryHorizon/)** (kurulum gerekmez)
+
 Açık verilerle kurulan aylık bir su dengesi modeli, geriye dönük sınama ve Monte Carlo senaryoları.
 
 *A monthly water-balance model of Istanbul's reservoirs with backtesting and Monte Carlo drought scenarios to 2040, built on open data.*
 
 > Bu bir tahmin değil, senaryo karşılaştırma aracıdır. Su yönetimi kararlarında kullanılmamalıdır.
+
+## Amaç
+
+İstanbul'un suyunun büyük bölümü yağmurla dolan barajlardan ve Melen ile Yeşilçay'dan taşınan sudan gelir. Yağış yıldan yıla değişir, tüketim ise artıyor. DryHorizon şu soruları denemeye açar:
+
+- Hiçbir şey değişmezse barajlar ne kadar risk altında?
+- Yağış azalırsa ne olur?
+- Tasarruf mu, yeni su kaynağı mı riski daha çok düşürür?
+- Riski düşürmek için **en az ne kadar tasarruf** gerekir?
+
+Amaç geleceği bilmek değil, kararların etkisini herkesin görebileceği biçimde karşılaştırmaktır.
+
+## Nasıl çalışır?
+
+Model bütün barajları tek bir büyük su deposu gibi düşünür ve her ay aynı hesabı yapar:
+
+```mermaid
+flowchart LR
+    Y[Yağıştan gelen su] --> B[(Barajlardaki su)]
+    M[Melen ve Yeşilçay'dan taşınan su] --> B
+    K[Yeni su kaynağı, varsa] --> B
+    B --> T[Şehrin tüketimi]
+```
+
+1. **Başlangıç:** Barajların 26 Aralık 2026'daki gerçek doluluğu alınır.
+2. **Aylık hesap:** Eldeki suya gelen su eklenir, tüketim çıkarılır. Yağmurun hepsi baraja ulaşmaz; bir kısmını toprak tutar, bir kısmı buharlaşır. Model bunu da hesaplar.
+3. **Kararların etkisi:** Seçilen tasarruf, yağış, tüketim artışı, buharlaşma ve yeni kaynak bu hesabı değiştirir.
+4. **2000 farklı gelecek:** Gelecek yılların havası bilinemez. Bu yüzden 2000-2025 arasının gerçek hava yılları rastgele seçilip art arda dizilir, modelin geçmişteki hata payı da eklenir ve hesap 2000 kez yapılır.
+5. **Risk:** Toplam doluluğun o yıl en az bir ay sonunda %20'nin altında kaldığı denemelerin oranıdır. "%86 risk", 2000 denemenin yaklaşık 1720'sinde bunun yaşandığı anlamına gelir.
+
+Matematiksel ayrıntılar [Yöntem](#yöntem) bölümündedir.
+
+## Sayfa nasıl kullanılır?
+
+- **Baraj:** Su seviyesi, seçilen aydaki doluluğu gösterir. *Ortanca gelecek*, denemelerin yarısının altında, yarısının üstünde kaldığı seviyedir. *Kurak gelecek* kötü durumu gösterir; denemelerin yalnızca onda biri daha boştur. Noktalı çizgi, hiçbir şey değişmezse suyun nerede olacağıdır.
+- **Yıl şeridi:** Oynat düğmesi 2027'den 2040'a ilerler. Renkler her yılın riskini gösterir.
+- **Senaryo ve kararlar:** Hazır bir senaryo seçilir ya da kaydırıcılarla yenisi kurulur.
+- **Ne kadar tasarruf yeter?:** Diğer ayarlar aynı kalırken 2040 riskini %20'ye veya altına indiren en küçük tasarrufu bulur (en çok %40'a kadar arar). Bu hedef de proje varsayımıdır.
+- **CSV indir:** Seçilen senaryonun ayarlarını, aylık doluluğunu ve yıllık riskini Excel'de açılabilecek bir dosya olarak verir.
+- **Ortadaki tutamak:** Barajın ve ayarların ekrandaki genişliğini değiştirir; çift tıklayınca sıfırlanır.
 
 ## Sonuç
 
@@ -21,10 +63,6 @@ Açık verilerle kurulan aylık bir su dengesi modeli, geriye dönük sınama ve
 | Yeni kaynak | Mevcut gidiş + 2030'dan itibaren yılda 150 milyon m³ ek su | %21 | %50 |
 
 *Risk:* toplam doluluğun o yıl en az bir ay sonunda %20'nin altında olma olasılığı. %20 eşiği, iklim ve tasarruf oranları ile yeni kaynak miktarı resmî değerler değil, proje varsayımlarıdır. Simülasyon 26 Aralık 2026'daki %73,84 doluluktan başlar. "Yeni kaynak" dışındaki senaryolar **yeni su kaynağı yapılmadığını** varsayar.
-
-## Web arayüzü
-
-**[Canlı sayfayı aç](https://gulbaharvarol03-lang.github.io/DryHorizon/)** ya da `docs/index.html` dosyasını tarayıcıda aç; kurulum gerekmez. "Ne kadar tasarruf yeter?" düğmesi, 2040 riskini %20'ye veya altına indiren en küçük tasarrufu bulur; bu hedef de proje varsayımıdır. Simülasyon tarayıcıda çalışır ve Python sürümüyle aynı rastgele çekilişleri kullanır. İki tarafın aynı sonucu verdiği `node tests/web_sim.test.mjs` ile denetlenir. Model veya veri değişince `python -m dryhorizon.web` ile verisi yenilenmelidir.
 
 ## Streamlit paneli
 
@@ -74,7 +112,24 @@ Açık verilerle kurulan aylık bir su dengesi modeli, geriye dönük sınama ve
 - Göl sınırları İBB Açık Veri'den alınıp sadeleştirildi (`data/external/dams.geojson`).
 - İSKİ sayfasındaki değerler `data/external/iski.json` dosyasına elle aktarıldı; otomatik güncellenmez.
 
+## Dosyalar
+
+| Yer | Görevi |
+|---|---|
+| `docs/` | Web sayfası: `index.html` (sayfa), `style.css` (görünüm), `app.js` (etkileşim), `sim.js` (simülasyon), `data.js` (Python'dan üretilen veri) |
+| `dryhorizon/data.py` | Verileri indirir ve temizler |
+| `dryhorizon/model.py`, `validate.py` | Su dengesi modeli ve geriye dönük sınama |
+| `dryhorizon/scenarios.py` | 2040 senaryoları |
+| `dryhorizon/plots.py`, `web.py` | README grafikleri ve web sayfasının verisi |
+| `app.py` | Streamlit paneli |
+| `data/` | İşlenmiş veriler, model parametreleri ve elle aktarılan İSKİ değerleri |
+| `tests/` | Python ve web testleri |
+
 ## Çalıştırma
+
+**Web sayfası:** `docs/index.html` dosyasını tarayıcıda açmak yeterlidir. Simülasyon tarayıcıda çalışır ve Python sürümüyle aynı rastgele çekilişleri kullanır.
+
+**Streamlit paneli:**
 
 ```
 python -m venv .venv
@@ -92,5 +147,7 @@ python -m dryhorizon.model       # modeli kur
 python -m dryhorizon.validate    # bağımsız dönem sınamaları
 python -m dryhorizon.scenarios   # 2040 senaryoları
 python -m dryhorizon.plots       # grafikler
+python -m dryhorizon.web         # web sayfasının verisi (model veya veri değişince yenile)
 python -m pytest
+node tests/web_sim.test.mjs      # tarayıcı ve Python aynı sonucu veriyor mu
 ```
